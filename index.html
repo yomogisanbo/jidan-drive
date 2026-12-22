@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>示談ドライブ</title>
+<meta name="claude:search" content="団地、駅前、ガード下、堤防、工業地帯、バイパス、埠頭を走り抜ける、シリアスな公道レースの3Dゲーム。信号や踏切、パトカーの追跡があり、交通違反の点数と損害賠償額を最後に精算する。スマホは指、PCは矢印キーで操作する。">
+<meta name="description" content="団地から埠頭まで6.0kmの公道レースゲーム。信号無視、逆走、ひき逃げ。違反点数と損害賠償額を、走り終えたあとに精算する。スマホとPCで、無料で遊べます。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="示談ドライブ｜公道レースゲーム">
+<meta property="og:description" content="団地から埠頭まで6.0kmの公道レースゲーム。信号無視、逆走、ひき逃げ。違反点数と損害賠償額を、走り終えたあとに精算する。スマホとPCで、無料で遊べます。">
+<meta property="og:url" content="https://yomogisanbo.github.io/jidan-drive/">
+<meta property="og:image" content="https://yomogisanbo.github.io/jidan-drive/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho+B1:wght@600;800&family=Saira+Condensed:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="glass"></canvas>
+
+<div id="hud" hidden>
+  <div id="red"></div>
+  <div class="time"><small>残り時間</small><b id="time">60</b></div>
+  <div class="nav"><svg id="arrow" viewBox="0 0 40 40" aria-hidden="true"><path class="go" d="M20 4 32 18H25V36H15V18H8Z"/><path class="right" d="M36 16 23 4V11H8V36H17V21H23V28Z"/><path class="left" d="M4 16 17 4V11H32V36H23V21H17V28Z"/><path class="goal" d="M9 4H13V6H33L28 13 33 20H13V37H9Z"/></svg><b id="navD"></b><p id="navT"></p></div>
+  <div class="rank"><small>順位</small><b><i id="rank">4</i><em>/4</em></b></div>
+  <div id="cop" hidden><i></i><p id="copT">パトカーが追跡している</p></div>
+  <ul id="log"></ul>
+  <div id="need" hidden><b id="needT"></b><span><i id="needB"></i></span></div>
+  <div id="note"></div>
+  <div id="big"></div>
+  <div id="pop"></div>
+  <div class="bill"><small>違反点数</small><b id="pts">0点</b><small>損害賠償額</small><b id="bill">¥0</b></div>
+  <div class="speed"><span id="limit">40</span><b id="speed">0</b><small>km/h</small></div>
+</div>
+
+<div id="camui"><p id="camN"></p><p id="camS"></p></div>
+<div id="doc"><h2>交通事故記録<small id="docN"></small></h2><canvas id="photo" width="640" height="360"></canvas><dl></dl></div>
+
+<section id="title">
+  <h1>示談ドライブ</h1>
+  <p class="lead">団地から埠頭まで、6.0km。<br>違反も賠償も、最後に精算する。</p>
+  <button id="start" disabled>読み込み中</button>
+  <p class="how"><span class="touch">指を左右にすべらせてハンドル<br>2本目の指でブレーキ</span><span class="keys">← → ハンドル　↓ ブレーキ</span><br>アクセルは自動　車のそばを抜けると加速</p>
+  <p class="best" id="best"></p>
+  <p class="warn">この作品には交通事故の描写があります。登場する人物・会社・地名はすべて架空です。公道では交通ルールを守ってください。<br>音声　VOICEVOX:青山龍星　VOICEVOX:九州そら</p>
+</section>
+
+<section id="pick" hidden>
+  <div class="sel"><button id="prev" aria-label="前の車">‹</button><div><small id="carI"></small><h2 id="carN"></h2></div><button id="next" aria-label="次の車">›</button></div>
+  <dl><div><dt>全長</dt><dd id="carL"></dd></div><div><dt>重さ</dt><dd id="carW"></dd></div><div><dt id="carYt">新車価格</dt><dd id="carY"></dd></div></dl>
+  <p id="carZ"></p>
+  <p id="carR"></p>
+  <button id="take">この車で走る</button>
+</section>
+
+<section id="howto" hidden>
+  <h2>操作のしかた</h2>
+  <p class="try">走り出す前に、ここで試せます。</p>
+  <div class="ops">
+    <div id="opS"><svg viewBox="0 0 120 120" aria-hidden="true"><g id="wheel"><circle cx="60" cy="60" r="48"/><path d="M12 60H46M74 60H108M60 74V108"/><circle class="hub" cx="60" cy="60" r="14"/></g></svg>
+      <h3>ハンドル</h3><p class="keys"><kbd>←</kbd> <kbd>→</kbd> キーを押す</p><p class="touch">画面のどこかに指を置いたまま、左右にすべらせる</p></div>
+    <div id="opB"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="28" y="22" width="64" height="76" rx="8"/><path d="M42 40H78M42 54H78M42 68H78M42 82H78"/></svg>
+      <h3>ブレーキ</h3><p class="keys"><kbd>↓</kbd> キーを押し続ける</p><p class="touch">ハンドルの指を置いたまま、もう1本の指で画面を押し続ける</p></div>
+  </div>
+  <ul><li>アクセルは自動。何もしなくても進みます。</li><li>ほかの車のすぐ横を抜けると加速します。</li><li>止まりたいときは、ブレーキを押し続けます。</li></ul>
+  <button id="go">走り出す</button>
+</section>
+
+<section id="result" hidden>
+  <div class="paper"><div id="receipt"></div></div>
+  <div class="btns"><button id="again">もう一度走る</button><button id="swap">車を変える</button><button id="shareB">Xに投稿する</button></div>
+</section>
+
+<section id="share" hidden>
+  <img id="shareI" alt="結果をまとめた画像">
+  <p id="shareM"></p>
+  <p id="shareT" role="status"></p>
+  <div class="btns"><button id="sendI" hidden>画像つきで投稿</button><button id="saveI">画像を保存</button><a id="postX" target="_blank" rel="noopener">Xを開く</a><button id="closeI">閉じる</button></div>
+</section>
+<button id="mute" aria-label="音の入切">音 入</button>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
